@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tarot Card Reader</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Tarot Card Reader</h1>
+      <p id="status" class="status">Loading OpenCV…</p>
+    </header>
+
+    <main>
+      <section class="camera">
+        <div class="viewport">
+          <video id="video" autoplay playsinline muted></video>
+          <div class="guides" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <p id="camera-message" class="camera-message" hidden></p>
+        </div>
+
+        <div class="controls">
+          <button id="identify" type="button" disabled>Identify cards</button>
+          <label class="secondary">
+            Use a photo
+            <input id="photo" type="file" accept="image/*" hidden />
+          </label>
+          <select id="camera-select" aria-label="Camera" hidden></select>
+        </div>
+        <p class="hint">
+          Lay three cards side by side on a dark surface, fill the frame, then press
+          <kbd>Identify cards</kbd> or the space bar.
+        </p>
+      </section>
+
+      <section id="results" class="results" hidden>
+        <canvas id="snapshot"></canvas>
+        <p id="results-summary" class="status"></p>
+        <ol id="cards" class="cards"></ol>
+      </section>
+    </main>
+
+    <template id="card-template">
+      <li class="card-result">
+        <h2 class="position"></h2>
+        <div class="images">
+          <figure>
+            <div class="crop"></div>
+            <figcaption>Camera</figcaption>
+          </figure>
+          <figure>
+            <img class="reference" alt="" />
+            <figcaption>Match</figcaption>
+          </figure>
+        </div>
+        <p class="name"></p>
+        <p class="details"></p>
+      </li>
+    </template>
+
+    <script>
+      // Browsers refuse to load ES modules (and the reference cards) from file:// pages.
+      if (location.protocol === "file:") {
+        document.getElementById("status").textContent =
+          "This app must be served over HTTP: run `python3 tools/serve.py` in the app folder, then open http://localhost:8080.";
+      }
+      // 0.0.0.0 reaches the same server but isn't a secure page, so the camera would be blocked.
+      if (location.protocol === "http:" && location.hostname === "0.0.0.0") {
+        const url = new URL(location.href);
+        url.hostname = "localhost";
+        location.replace(url);
+      }
+    </script>
+    <script src="vendor/opencv.js"></script>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
