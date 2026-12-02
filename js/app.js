@@ -3,6 +3,14 @@ import { analyzeFrame, loadReferences, MIN_INLIERS, waitForOpenCv } from "./matc
 const MANIFEST_URL = "refs/waite-smith/manifest.json";
 const CARD_COUNT = 3;
 const POSITIONS = ["Past", "Present", "Future"];
+const SUIT_LABELS = {
+  major: "Major Arcana",
+  wands: "Wands",
+  cups: "Cups",
+  swords: "Swords",
+  pentacles: "Pentacles",
+  back: "Card backs",
+};
 
 const $ = (id) => document.getElementById(id);
 const video = $("video");
@@ -14,6 +22,8 @@ const cameraMessage = $("camera-message");
 let referencesReady = false;
 let busy = false;
 let stream = null;
+let deck = [];
+const deckById = new Map();
 
 function setStatus(text) {
   statusEl.textContent = text;
@@ -93,6 +103,126 @@ function drawOutline(ctx, outline, label, color) {
   ctx.fillText(label, cx, cy);
 }
 
+function fillCardSelect(select) {
+  const groups = new Map();
+  for (const card of deck) {
+    if (!groups.has(card.suit)) groups.set(card.suit, []);
+    groups.get(card.suit).push(card);
+  }
+  const fragment = document.createDocumentFragment();
+  fragment.append(new Option("No confident match", ""));
+  for (const [suit, cards] of groups) {
+    const group = document.createElement("optgroup");
+    group.label = SUIT_LABELS[suit] ?? suit;
+    for (const card of cards) group.append(new Option(card.name, card.id));
+    fragment.append(group);
+  }
+  select.replaceChildren(fragment);
+}
+
+function describeMatch(slot, card) {
+  const ranked = slot.ranked ?? [];
+  if (!card) {
+    const guess = ranked[0];
+    if (guess) return `Closest: ${guess.card.name} (${guess.inliers} points, need ${MIN_INLIERS})`;
+    return slot.manualRegion
+      ? "No card detected here. Choose it from the list."
+      : "Try better lighting, less glare, or moving closer.";
+  }
+  const match = ranked.find((entry) => entry.card.id === card.id);
+  if (slot.best?.card.id === card.id) {
+    const runnerUp = ranked.find((entry) => entry.card.id !== card.id);
+    return (
+      `${slot.best.inliers} matching points` +
+      (runnerUp ? ` · next best: ${runnerUp.card.name} (${runnerUp.inliers})` : "")
+    );
+  }
+  return match ? `${match.inliers} matching points · chosen manually` : "Chosen manually";
+}
+
+function outlineCenterX(outline) {
+  return outline.reduce((sum, [x]) => sum + x, 0) / outline.length;
+}
+
+// Same placement as the Past / Present / Future guides on the camera preview.
+function guideOutline(width, height, index) {
+  const insetX = width * 0.06;
+  const insetY = height * 0.08;
+  const boxW = width - insetX * 2;
+  const boxH = height - insetY * 2;
+  const cardH = boxH * 0.6;
+  const cardW = cardH * 0.6;
+  const gap = boxW * (59 / 5280);
+  const x0 = insetX + (boxW - (cardW * CARD_COUNT + gap * (CARD_COUNT - 1))) / 2 + index * (cardW + gap);
+  const y0 = insetY + (boxH - cardH) / 2;
+  return [
+    [x0, y0],
+    [x0 + cardW, y0],
+    [x0 + cardW, y0 + cardH],
+    [x0, y0 + cardH],
+  ];
+}
+
+function cropRect(source, outline) {
+  const xs = outline.map(([x]) => x);
+  const ys = outline.map(([, y]) => y);
+  const x = Math.max(0, Math.min(...xs));
+  const y = Math.max(0, Math.min(...ys));
+  const w = Math.max(1, Math.min(source.width - x, Math.max(...xs) - x));
+  const h = Math.max(1, Math.min(source.height - y, Math.max(...ys) - y));
+  const canvas = document.createElement("canvas");
+  canvas.width = 400;
+  canvas.height = 667;
+  canvas.getContext("2d").drawImage(source, x, y, w, h, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+// One result for Past, Present, and Future. A position the matcher missed still
+// gets the guide rectangle and a dropdown, so it can be chosen by hand.
+function slotsForPositions(source, slots) {
+  const ordered = [...slots].sort((a, b) => outlineCenterX(a.outline) - outlineCenterX(b.outline));
+  if (ordered.length >= CARD_COUNT) return ordered.slice(0, CARD_COUNT);
+
+  const placed = Array(CARD_COUNT).fill(null);
+  for (const slot of ordered) {
+    const pos = (outlineCenterX(slot.outline) / source.width) * CARD_COUNT;
+    const preferred = Math.min(CARD_COUNT - 1, Math.max(0, Math.floor(pos)));
+    const free = placed.flatMap((taken, index) => (taken ? [] : [index]));
+    if (!free.length) break;
+    const index = free.includes(preferred)
+      ? preferred
+      : free.sort((a, b) => Math.abs(a + 0.5 - pos) - Math.abs(b + 0.5 - pos))[0];
+    placed[index] = slot;
+  }
+  return placed.map((slot, index) => {
+    if (slot) return slot;
+    const outline = guideOutline(source.width, source.height, index);
+    return { outline, ranked: [], best: null, crop: cropRect(source, outline), manualRegion: true };
+  });
+}
+
+function showIdentity(item, slot, cardId) {
+  const card = deckById.get(cardId) ?? null;
+  const ranked = card ? slot.ranked?.find((match) => match.card.id === card.id) : null;
+  const reversed = Boolean(ranked?.reversed && !card.isBack);
+  const img = item.querySelector(".reference");
+  const select = item.querySelector(".card-select");
+
+  item.classList.toggle("unmatched", !card);
+  select.classList.toggle("is-empty", !card);
+  img.classList.toggle("empty", !card);
+  img.classList.toggle("reversed", reversed);
+  if (card) {
+    img.src = card.src;
+    img.alt = card.name;
+  } else {
+    img.removeAttribute("src");
+    img.alt = "";
+  }
+  item.querySelector(".tag").hidden = !reversed;
+  item.querySelector(".details").textContent = describeMatch(slot, card);
+}
+
 function renderResults(source, result) {
   const snapshot = $("snapshot");
   snapshot.width = source.width;
@@ -101,43 +231,20 @@ function renderResults(source, result) {
   ctx.drawImage(source, 0, 0);
 
   const template = $("card-template");
-  const items = result.slots.map((slot, i) => {
+  const slots = slotsForPositions(source, result.slots);
+  const items = slots.map((slot, i) => {
     const item = template.content.firstElementChild.cloneNode(true);
     const { best } = slot;
     const color = best ? "#5fd38d" : "#f0a84b";
     drawOutline(ctx, slot.outline, String(i + 1), color);
 
-    item.querySelector(".position").textContent =
-      result.slots.length === CARD_COUNT ? POSITIONS[i] : `Card ${i + 1}`;
+    item.querySelector(".position").textContent = POSITIONS[i];
     item.querySelector(".crop").append(slot.crop);
-    const img = item.querySelector(".reference");
-    const name = item.querySelector(".name");
-    const details = item.querySelector(".details");
-
-    if (best) {
-      img.src = best.card.src;
-      img.alt = best.card.name;
-      img.classList.toggle("reversed", best.reversed);
-      name.textContent = best.card.name;
-      if (best.reversed && !best.card.isBack) {
-        const tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = "Reversed";
-        name.append(tag);
-      }
-      const runnerUp = slot.ranked.find((m) => m.card.id !== best.card.id);
-      details.textContent =
-        `${best.inliers} matching points` +
-        (runnerUp ? ` · next best: ${runnerUp.card.name} (${runnerUp.inliers})` : "");
-    } else {
-      item.classList.add("unmatched");
-      img.classList.add("empty");
-      name.textContent = "No confident match";
-      const guess = slot.ranked[0];
-      details.textContent = guess
-        ? `Closest: ${guess.card.name} (${guess.inliers} points, need ${MIN_INLIERS})`
-        : "Try better lighting, less glare, or moving closer.";
-    }
+    const select = item.querySelector(".card-select");
+    fillCardSelect(select);
+    select.value = best?.card.id ?? "";
+    showIdentity(item, slot, select.value);
+    select.addEventListener("change", () => showIdentity(item, slot, select.value));
     return item;
   });
 
@@ -220,9 +327,12 @@ startCamera();
 try {
   await waitForOpenCv();
   setStatus("Loading reference cards…");
-  await loadReferences(MANIFEST_URL, (done, total) =>
+  const manifest = await loadReferences(MANIFEST_URL, (done, total) =>
     setStatus(`Loading reference cards (${done}/${total})…`),
   );
+  deck = manifest.cards;
+  deckById.clear();
+  for (const card of deck) deckById.set(card.id, card);
   referencesReady = true;
   setStatus("Ready.");
   updateButton();

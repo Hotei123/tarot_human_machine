@@ -202,17 +202,37 @@ figcaption {
   visibility: hidden;
 }
 
-.name {
-  font-size: 1.2rem;
-  font-weight: 600;
-  margin: 0.75rem 0 0.25rem;
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }
 
-.name .tag {
+.card-select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  font-weight: 600;
+  background: #2a2436;
+}
+
+.card-select.is-empty {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.card-select option,
+.card-select optgroup {
+  color: var(--text);
+  background: var(--panel);
+  font-weight: 500;
+}
+
+.tag {
+  flex: none;
   font-size: 0.75rem;
   font-weight: 600;
-  vertical-align: middle;
-  margin-left: 0.5rem;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
   background: var(--accent);
@@ -220,11 +240,7 @@ figcaption {
 }
 
 .details {
-  margin: 0;
+  margin: 0.4rem 0 0;
   color: var(--muted);
   font-size: 0.9rem;
-}
-
-.card-result.unmatched .name {
-  color: var(--warn);
 }
