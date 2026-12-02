@@ -1,0 +1,645 @@
+{
+  "deck": "waite-smith",
+  "cards": [
+    {
+      "id": "major/00-fool",
+      "name": "The Fool",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/00-fool.jpg",
+      "original": "images/waite-smith/major/00-fool.png"
+    },
+    {
+      "id": "major/01-magician",
+      "name": "The Magician",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/01-magician.jpg",
+      "original": "images/waite-smith/major/01-magician.png"
+    },
+    {
+      "id": "major/02-high-priestess",
+      "name": "The High Priestess",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/02-high-priestess.jpg",
+      "original": "images/waite-smith/major/02-high-priestess.png"
+    },
+    {
+      "id": "major/03-empress",
+      "name": "The Empress",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/03-empress.jpg",
+      "original": "images/waite-smith/major/03-empress.png"
+    },
+    {
+      "id": "major/04-emperor",
+      "name": "The Emperor",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/04-emperor.jpg",
+      "original": "images/waite-smith/major/04-emperor.png"
+    },
+    {
+      "id": "major/05-hierophant",
+      "name": "The Hierophant",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/05-hierophant.jpg",
+      "original": "images/waite-smith/major/05-hierophant.png"
+    },
+    {
+      "id": "major/06-lovers",
+      "name": "The Lovers",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/06-lovers.jpg",
+      "original": "images/waite-smith/major/06-lovers.png"
+    },
+    {
+      "id": "major/07-chariot",
+      "name": "The Chariot",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/07-chariot.jpg",
+      "original": "images/waite-smith/major/07-chariot.png"
+    },
+    {
+      "id": "major/08-strength",
+      "name": "Strength",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/08-strength.jpg",
+      "original": "images/waite-smith/major/08-strength.png"
+    },
+    {
+      "id": "major/09-hermit",
+      "name": "The Hermit",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/09-hermit.jpg",
+      "original": "images/waite-smith/major/09-hermit.png"
+    },
+    {
+      "id": "major/10-wheel-of-fortune",
+      "name": "Wheel of Fortune",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/10-wheel-of-fortune.jpg",
+      "original": "images/waite-smith/major/10-wheel-of-fortune.png"
+    },
+    {
+      "id": "major/11-justice",
+      "name": "Justice",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/11-justice.jpg",
+      "original": "images/waite-smith/major/11-justice.png"
+    },
+    {
+      "id": "major/12-hanged-man",
+      "name": "The Hanged Man",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/12-hanged-man.jpg",
+      "original": "images/waite-smith/major/12-hanged-man.png"
+    },
+    {
+      "id": "major/13-death",
+      "name": "Death",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/13-death.jpg",
+      "original": "images/waite-smith/major/13-death.png"
+    },
+    {
+      "id": "major/14-temperance",
+      "name": "Temperance",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/14-temperance.jpg",
+      "original": "images/waite-smith/major/14-temperance.png"
+    },
+    {
+      "id": "major/15-devil",
+      "name": "The Devil",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/15-devil.jpg",
+      "original": "images/waite-smith/major/15-devil.png"
+    },
+    {
+      "id": "major/16-tower",
+      "name": "The Tower",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/16-tower.jpg",
+      "original": "images/waite-smith/major/16-tower.png"
+    },
+    {
+      "id": "major/17-star",
+      "name": "The Star",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/17-star.jpg",
+      "original": "images/waite-smith/major/17-star.png"
+    },
+    {
+      "id": "major/18-moon",
+      "name": "The Moon",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/18-moon.jpg",
+      "original": "images/waite-smith/major/18-moon.png"
+    },
+    {
+      "id": "major/19-sun",
+      "name": "The Sun",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/19-sun.jpg",
+      "original": "images/waite-smith/major/19-sun.png"
+    },
+    {
+      "id": "major/20-judgement",
+      "name": "Judgement",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/20-judgement.jpg",
+      "original": "images/waite-smith/major/20-judgement.png"
+    },
+    {
+      "id": "major/21-world",
+      "name": "The World",
+      "suit": "major",
+      "isBack": false,
+      "src": "refs/waite-smith/major/21-world.jpg",
+      "original": "images/waite-smith/major/21-world.png"
+    },
+    {
+      "id": "wands/01-ace",
+      "name": "Ace of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/01-ace.jpg",
+      "original": "images/waite-smith/wands/01-ace.png"
+    },
+    {
+      "id": "wands/02",
+      "name": "Two of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/02.jpg",
+      "original": "images/waite-smith/wands/02.png"
+    },
+    {
+      "id": "wands/03",
+      "name": "Three of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/03.jpg",
+      "original": "images/waite-smith/wands/03.png"
+    },
+    {
+      "id": "wands/04",
+      "name": "Four of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/04.jpg",
+      "original": "images/waite-smith/wands/04.png"
+    },
+    {
+      "id": "wands/05",
+      "name": "Five of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/05.jpg",
+      "original": "images/waite-smith/wands/05.png"
+    },
+    {
+      "id": "wands/06",
+      "name": "Six of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/06.jpg",
+      "original": "images/waite-smith/wands/06.png"
+    },
+    {
+      "id": "wands/07",
+      "name": "Seven of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/07.jpg",
+      "original": "images/waite-smith/wands/07.png"
+    },
+    {
+      "id": "wands/08",
+      "name": "Eight of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/08.jpg",
+      "original": "images/waite-smith/wands/08.png"
+    },
+    {
+      "id": "wands/09",
+      "name": "Nine of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/09.jpg",
+      "original": "images/waite-smith/wands/09.png"
+    },
+    {
+      "id": "wands/10",
+      "name": "Ten of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/10.jpg",
+      "original": "images/waite-smith/wands/10.png"
+    },
+    {
+      "id": "wands/11-page",
+      "name": "Page of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/11-page.jpg",
+      "original": "images/waite-smith/wands/11-page.png"
+    },
+    {
+      "id": "wands/12-knight",
+      "name": "Knight of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/12-knight.jpg",
+      "original": "images/waite-smith/wands/12-knight.png"
+    },
+    {
+      "id": "wands/13-queen",
+      "name": "Queen of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/13-queen.jpg",
+      "original": "images/waite-smith/wands/13-queen.png"
+    },
+    {
+      "id": "wands/14-king",
+      "name": "King of Wands",
+      "suit": "wands",
+      "isBack": false,
+      "src": "refs/waite-smith/wands/14-king.jpg",
+      "original": "images/waite-smith/wands/14-king.png"
+    },
+    {
+      "id": "cups/01-ace",
+      "name": "Ace of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/01-ace.jpg",
+      "original": "images/waite-smith/cups/01-ace.png"
+    },
+    {
+      "id": "cups/02",
+      "name": "Two of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/02.jpg",
+      "original": "images/waite-smith/cups/02.png"
+    },
+    {
+      "id": "cups/03",
+      "name": "Three of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/03.jpg",
+      "original": "images/waite-smith/cups/03.png"
+    },
+    {
+      "id": "cups/04",
+      "name": "Four of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/04.jpg",
+      "original": "images/waite-smith/cups/04.png"
+    },
+    {
+      "id": "cups/05",
+      "name": "Five of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/05.jpg",
+      "original": "images/waite-smith/cups/05.png"
+    },
+    {
+      "id": "cups/06",
+      "name": "Six of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/06.jpg",
+      "original": "images/waite-smith/cups/06.png"
+    },
+    {
+      "id": "cups/07",
+      "name": "Seven of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/07.jpg",
+      "original": "images/waite-smith/cups/07.png"
+    },
+    {
+      "id": "cups/08",
+      "name": "Eight of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/08.jpg",
+      "original": "images/waite-smith/cups/08.png"
+    },
+    {
+      "id": "cups/09",
+      "name": "Nine of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/09.jpg",
+      "original": "images/waite-smith/cups/09.png"
+    },
+    {
+      "id": "cups/10",
+      "name": "Ten of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/10.jpg",
+      "original": "images/waite-smith/cups/10.png"
+    },
+    {
+      "id": "cups/11-page",
+      "name": "Page of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/11-page.jpg",
+      "original": "images/waite-smith/cups/11-page.png"
+    },
+    {
+      "id": "cups/12-knight",
+      "name": "Knight of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/12-knight.jpg",
+      "original": "images/waite-smith/cups/12-knight.png"
+    },
+    {
+      "id": "cups/13-queen",
+      "name": "Queen of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/13-queen.jpg",
+      "original": "images/waite-smith/cups/13-queen.png"
+    },
+    {
+      "id": "cups/14-king",
+      "name": "King of Cups",
+      "suit": "cups",
+      "isBack": false,
+      "src": "refs/waite-smith/cups/14-king.jpg",
+      "original": "images/waite-smith/cups/14-king.png"
+    },
+    {
+      "id": "swords/01-ace",
+      "name": "Ace of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/01-ace.jpg",
+      "original": "images/waite-smith/swords/01-ace.png"
+    },
+    {
+      "id": "swords/02",
+      "name": "Two of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/02.jpg",
+      "original": "images/waite-smith/swords/02.png"
+    },
+    {
+      "id": "swords/03",
+      "name": "Three of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/03.jpg",
+      "original": "images/waite-smith/swords/03.png"
+    },
+    {
+      "id": "swords/04",
+      "name": "Four of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/04.jpg",
+      "original": "images/waite-smith/swords/04.png"
+    },
+    {
+      "id": "swords/05",
+      "name": "Five of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/05.jpg",
+      "original": "images/waite-smith/swords/05.png"
+    },
+    {
+      "id": "swords/06",
+      "name": "Six of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/06.jpg",
+      "original": "images/waite-smith/swords/06.png"
+    },
+    {
+      "id": "swords/07",
+      "name": "Seven of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/07.jpg",
+      "original": "images/waite-smith/swords/07.png"
+    },
+    {
+      "id": "swords/08",
+      "name": "Eight of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/08.jpg",
+      "original": "images/waite-smith/swords/08.png"
+    },
+    {
+      "id": "swords/09",
+      "name": "Nine of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/09.jpg",
+      "original": "images/waite-smith/swords/09.png"
+    },
+    {
+      "id": "swords/10",
+      "name": "Ten of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/10.jpg",
+      "original": "images/waite-smith/swords/10.png"
+    },
+    {
+      "id": "swords/11-page",
+      "name": "Page of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/11-page.jpg",
+      "original": "images/waite-smith/swords/11-page.png"
+    },
+    {
+      "id": "swords/12-knight",
+      "name": "Knight of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/12-knight.jpg",
+      "original": "images/waite-smith/swords/12-knight.png"
+    },
+    {
+      "id": "swords/13-queen",
+      "name": "Queen of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/13-queen.jpg",
+      "original": "images/waite-smith/swords/13-queen.png"
+    },
+    {
+      "id": "swords/14-king",
+      "name": "King of Swords",
+      "suit": "swords",
+      "isBack": false,
+      "src": "refs/waite-smith/swords/14-king.jpg",
+      "original": "images/waite-smith/swords/14-king.png"
+    },
+    {
+      "id": "pentacles/01-ace",
+      "name": "Ace of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/01-ace.jpg",
+      "original": "images/waite-smith/pentacles/01-ace.png"
+    },
+    {
+      "id": "pentacles/02",
+      "name": "Two of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/02.jpg",
+      "original": "images/waite-smith/pentacles/02.png"
+    },
+    {
+      "id": "pentacles/03",
+      "name": "Three of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/03.jpg",
+      "original": "images/waite-smith/pentacles/03.png"
+    },
+    {
+      "id": "pentacles/04",
+      "name": "Four of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/04.jpg",
+      "original": "images/waite-smith/pentacles/04.png"
+    },
+    {
+      "id": "pentacles/05",
+      "name": "Five of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/05.jpg",
+      "original": "images/waite-smith/pentacles/05.png"
+    },
+    {
+      "id": "pentacles/06",
+      "name": "Six of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/06.jpg",
+      "original": "images/waite-smith/pentacles/06.png"
+    },
+    {
+      "id": "pentacles/07",
+      "name": "Seven of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/07.jpg",
+      "original": "images/waite-smith/pentacles/07.png"
+    },
+    {
+      "id": "pentacles/08",
+      "name": "Eight of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/08.jpg",
+      "original": "images/waite-smith/pentacles/08.png"
+    },
+    {
+      "id": "pentacles/09",
+      "name": "Nine of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/09.jpg",
+      "original": "images/waite-smith/pentacles/09.png"
+    },
+    {
+      "id": "pentacles/10",
+      "name": "Ten of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/10.jpg",
+      "original": "images/waite-smith/pentacles/10.png"
+    },
+    {
+      "id": "pentacles/11-page",
+      "name": "Page of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/11-page.jpg",
+      "original": "images/waite-smith/pentacles/11-page.png"
+    },
+    {
+      "id": "pentacles/12-knight",
+      "name": "Knight of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/12-knight.jpg",
+      "original": "images/waite-smith/pentacles/12-knight.png"
+    },
+    {
+      "id": "pentacles/13-queen",
+      "name": "Queen of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/13-queen.jpg",
+      "original": "images/waite-smith/pentacles/13-queen.png"
+    },
+    {
+      "id": "pentacles/14-king",
+      "name": "King of Pentacles",
+      "suit": "pentacles",
+      "isBack": false,
+      "src": "refs/waite-smith/pentacles/14-king.jpg",
+      "original": "images/waite-smith/pentacles/14-king.png"
+    },
+    {
+      "id": "back/cover-rare",
+      "name": "Card back (rare)",
+      "suit": "back",
+      "isBack": true,
+      "src": "refs/waite-smith/back/cover-rare.jpg",
+      "original": "images/waite-smith/back/cover-rare.png"
+    },
+    {
+      "id": "back/cover",
+      "name": "Card back",
+      "suit": "back",
+      "isBack": true,
+      "src": "refs/waite-smith/back/cover.jpg",
+      "original": "images/waite-smith/back/cover.png"
+    }
+  ]
+}
