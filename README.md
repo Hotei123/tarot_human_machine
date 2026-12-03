@@ -33,6 +33,10 @@ To use another port, pass `--port`, for example `python3 tools/serve.py --port 9
 - **Old behavior after an update**: do a hard reload (Ctrl+Shift+R) to drop files the browser cached earlier.
 - **Using a phone or another device**: `tools/serve.py` only accepts connections from this computer. Even with another plain HTTP server, a network address like `http://192.168.x.x:8080` is not a secure page, so the camera would be blocked; other devices need the app served over HTTPS.
 
+## Card images
+
+The full-size card images in `images/waite-smith/` are public-domain scans of the 1909 Rider–Waite–Smith deck, downloaded from https://github.com/mixvlad/TarotCards/tree/main/tarot/rider-waite/full-png. The files there have different names (for example `00_Fool.png`), so rename them to this project's layout, such as `major/00-fool.png` or `cups/11-page.png`, before rebuilding the reference cards.
+
 ## Rebuilding the reference cards
 
 The app matches against downscaled JPEGs in `refs/`, built from the full-size images in `images/`. If you change the deck images, rebuild them (requires [Pillow](https://pypi.org/project/pillow/)):
