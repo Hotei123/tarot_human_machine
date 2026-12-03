@@ -97,6 +97,7 @@ const statusEl = $("status");
 const identifyButton = $("identify");
 const addReadingButton = $("add-reading");
 const summarizeButton = $("summarize");
+const clearReadingsButton = $("clear-readings");
 const readingStatusEl = $("reading-status");
 const readingsEl = $("readings");
 const cameraSelect = $("camera-select");
@@ -385,6 +386,13 @@ function setReadingBusy(isBusy) {
   readingBusy = isBusy;
   addReadingButton.disabled = isBusy;
   summarizeButton.disabled = isBusy;
+  clearReadingsButton.disabled = isBusy;
+}
+
+function clearReadings() {
+  if (readingBusy) return;
+  readingsEl.replaceChildren();
+  setReadingStatus("");
 }
 
 function currentReadingTexts() {
@@ -562,6 +570,10 @@ addReadingButton.addEventListener("click", () => {
 
 summarizeButton.addEventListener("click", () => {
   summarizeReadings();
+});
+
+clearReadingsButton.addEventListener("click", () => {
+  clearReadings();
 });
 
 document.addEventListener("keydown", (event) => {
