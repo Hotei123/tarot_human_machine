@@ -387,12 +387,6 @@ function setReadingBusy(isBusy) {
   summarizeButton.disabled = isBusy;
 }
 
-function clearReadings() {
-  readingsEl.replaceChildren();
-  setReadingStatus("");
-  setReadingBusy(false);
-}
-
 function currentReadingTexts() {
   return [...readingsEl.querySelectorAll(".reading:not(.summary)")]
     .map((el) => el.textContent.trim())
@@ -495,13 +489,11 @@ function renderResults(source, result) {
     showIdentity(item, slot, select.value);
     select.addEventListener("change", () => {
       showIdentity(item, slot, select.value);
-      clearReadings();
     });
     return item;
   });
 
   $("cards").replaceChildren(...items);
-  clearReadings();
   const found = result.byOutline + result.bySearch;
   const how = [
     result.byOutline && `${result.byOutline} from card outlines`,
