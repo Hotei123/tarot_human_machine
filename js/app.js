@@ -1,59 +1,13 @@
 import { analyzeFrame, loadReferences, MIN_INLIERS, waitForOpenCv } from "./matcher.js";
+import { downloadPdf } from "./pdf.js";
+
+const { t, getLang, onLangChange } = window.tarotI18n;
 
 const MANIFEST_URL = "refs/waite-smith/manifest.json";
 const CHAT_URL = "/api/chat";
 const LM_MODEL = "google/gemma-4-e2b";
 const CARD_COUNT = 3;
-const POSITIONS = ["Past", "Present", "Future"];
-const SUIT_LABELS = {
-  major: "Major Arcana",
-  wands: "Wands",
-  cups: "Cups",
-  swords: "Swords",
-  pentacles: "Pentacles",
-};
-
-const MAJOR_NAMES = [
-  "The Fool",
-  "The Magician",
-  "The High Priestess",
-  "The Empress",
-  "The Emperor",
-  "The Hierophant",
-  "The Lovers",
-  "The Chariot",
-  "Strength",
-  "The Hermit",
-  "Wheel of Fortune",
-  "Justice",
-  "The Hanged Man",
-  "Death",
-  "Temperance",
-  "The Devil",
-  "The Tower",
-  "The Star",
-  "The Moon",
-  "The Sun",
-  "Judgement",
-  "The World",
-];
-
-const RANK_NAMES = [
-  "Ace",
-  "Two",
-  "Three",
-  "Four",
-  "Five",
-  "Six",
-  "Seven",
-  "Eight",
-  "Nine",
-  "Ten",
-  "Page",
-  "Knight",
-  "Queen",
-  "King",
-];
+const POSITION_KEYS = ["past", "present", "future"];
 
 function toRoman(n) {
   const numerals = [
@@ -79,16 +33,29 @@ function toRoman(n) {
   return out;
 }
 
+function cardNumber(card) {
+  return Number((card.id.split("/")[1] ?? "").split("-")[0]);
+}
+
+function displayName(card) {
+  if (card.isBack) return t(card.id === "back/cover-rare" ? "card.backRare" : "card.back");
+  const number = cardNumber(card);
+  if (card.suit === "major") return t(`major.${number}`);
+  return t("card.of", { rank: t(`rank.${number}`), suit: t(`suit.${card.suit}`) });
+}
+
 function cardOptionLabel(card) {
-  const number = Number((card.id.split("/")[1] ?? "").split("-")[0]);
+  const number = cardNumber(card);
+  const name = displayName(card);
   if (card.suit === "major") {
     const numeral = number === 0 ? "0" : toRoman(number);
-    return `${numeral} · ${MAJOR_NAMES[number] ?? card.name}`;
+    return `${numeral} · ${name}`;
   }
-  const rank = RANK_NAMES[number - 1];
-  const suit = SUIT_LABELS[card.suit] ?? card.suit;
-  const name = rank ? `${rank} of ${suit}` : card.name;
   return number >= 1 && number <= 14 ? `${toRoman(number)} · ${name}` : name;
+}
+
+function pointsPhrase(n) {
+  return t(n === 1 ? "match.points.one" : "match.points.many", { n });
 }
 
 const $ = (id) => document.getElementById(id);
@@ -97,6 +64,7 @@ const statusEl = $("status");
 const identifyButton = $("identify");
 const addReadingButton = $("add-reading");
 const summarizeButton = $("summarize");
+const exportPdfButton = $("export-pdf");
 const clearReadingsButton = $("clear-readings");
 const readingStatusEl = $("reading-status");
 const readingsEl = $("readings");
@@ -109,16 +77,26 @@ let stream = null;
 let deck = [];
 const deckById = new Map();
 let readingBusy = false;
+let videoDevices = [];
+let activeCameraId = null;
+let lastResult = null;
+const slotByItem = new WeakMap();
+let statusRender = () => t("status.loadingOpenCv");
+let cameraRender = () => "";
+let readingRender = () => "";
 
-function setStatus(text) {
-  statusEl.textContent = text;
+function setStatus(render) {
+  statusRender = typeof render === "function" ? render : () => render;
+  statusEl.textContent = statusRender();
 }
 
 function updateButton() {
   identifyButton.disabled = !referencesReady || busy || !stream;
 }
 
-function showCameraMessage(text) {
+function showCameraMessage(render) {
+  cameraRender = !render ? () => "" : typeof render === "function" ? render : () => render;
+  const text = cameraRender();
   cameraMessage.textContent = text;
   cameraMessage.hidden = !text;
 }
@@ -129,10 +107,9 @@ async function startCamera(deviceId) {
   updateButton();
 
   if (!navigator.mediaDevices?.getUserMedia) {
-    showCameraMessage(
-      window.isSecureContext
-        ? "This browser doesn't support camera access."
-        : `Camera access needs a secure page: open http://localhost${location.port ? `:${location.port}` : ""} on this computer, or serve the app over HTTPS.`,
+    const url = `http://localhost${location.port ? `:${location.port}` : ""}`;
+    showCameraMessage(() =>
+      window.isSecureContext ? t("camera.unsupported") : t("camera.insecure", { url }),
     );
     return;
   }
@@ -146,7 +123,7 @@ async function startCamera(deviceId) {
         : { facingMode: { ideal: "environment" }, ...size },
     });
   } catch (err) {
-    showCameraMessage(`Couldn't open the camera (${err.name}). You can still use a photo.`);
+    showCameraMessage(() => t("camera.failed", { name: err.name }));
     return;
   }
 
@@ -156,14 +133,27 @@ async function startCamera(deviceId) {
   await listCameras(stream.getVideoTracks()[0]?.getSettings().deviceId);
 }
 
-async function listCameras(activeId) {
-  const devices = (await navigator.mediaDevices.enumerateDevices()).filter(
-    (d) => d.kind === "videoinput",
-  );
+function renderCameraSelect() {
   cameraSelect.replaceChildren(
-    ...devices.map((d, i) => new Option(d.label || `Camera ${i + 1}`, d.deviceId, false, d.deviceId === activeId)),
+    ...videoDevices.map(
+      (device, index) =>
+        new Option(
+          device.label || t("camera.fallback", { n: index + 1 }),
+          device.deviceId,
+          false,
+          device.deviceId === activeCameraId,
+        ),
+    ),
   );
-  cameraSelect.hidden = devices.length < 2;
+  cameraSelect.hidden = videoDevices.length < 2;
+}
+
+async function listCameras(activeId) {
+  activeCameraId = activeId;
+  videoDevices = (await navigator.mediaDevices.enumerateDevices()).filter(
+    (device) => device.kind === "videoinput",
+  );
+  renderCameraSelect();
 }
 
 function drawOutline(ctx, outline, label, color) {
@@ -196,10 +186,10 @@ function fillCardSelect(select) {
     groups.get(card.suit).push(card);
   }
   const fragment = document.createDocumentFragment();
-  fragment.append(new Option("No confident match", ""));
+  fragment.append(new Option(t("noMatch"), ""));
   for (const [suit, cards] of groups) {
     const group = document.createElement("optgroup");
-    group.label = SUIT_LABELS[suit] ?? suit;
+    group.label = t(`suit.${suit}`);
     for (const card of cards) group.append(new Option(cardOptionLabel(card), card.id));
     fragment.append(group);
   }
@@ -210,20 +200,24 @@ function describeMatch(slot, card) {
   const ranked = slot.ranked ?? [];
   if (!card) {
     const guess = ranked[0];
-    if (guess) return `Closest: ${guess.card.name} (${guess.inliers} points, need ${MIN_INLIERS})`;
-    return slot.manualRegion
-      ? "No card detected here. Choose it from the list."
-      : "Try better lighting, less glare, or moving closer.";
+    if (guess) {
+      return t("match.closest", {
+        name: displayName(guess.card),
+        points: pointsPhrase(guess.inliers),
+        min: MIN_INLIERS,
+      });
+    }
+    return slot.manualRegion ? t("match.noneDetected") : t("match.tryAgain");
   }
   const match = ranked.find((entry) => entry.card.id === card.id);
   if (slot.best?.card.id === card.id) {
     const runnerUp = ranked.find((entry) => entry.card.id !== card.id);
-    return (
-      `${slot.best.inliers} matching points` +
-      (runnerUp ? ` · next best: ${runnerUp.card.name} (${runnerUp.inliers})` : "")
-    );
+    const points = pointsPhrase(slot.best.inliers);
+    return points + (runnerUp
+      ? t("match.next", { name: displayName(runnerUp.card), points: pointsPhrase(runnerUp.inliers) })
+      : "");
   }
-  return match ? `${match.inliers} matching points · chosen manually` : "Chosen manually";
+  return match ? t("match.manualWithPoints", { points: pointsPhrase(match.inliers) }) : t("match.manual");
 }
 
 function outlineCenterX(outline) {
@@ -300,7 +294,7 @@ function showIdentity(item, slot, cardId) {
   img.classList.toggle("reversed", reversed);
   if (card) {
     img.src = card.src;
-    img.alt = card.name;
+    img.alt = displayName(card);
   } else {
     img.removeAttribute("src");
     img.alt = "";
@@ -330,7 +324,7 @@ function parseUprightMeaning(text) {
 
 async function loadUprightMeaning(cardId) {
   const response = await fetch(meaningUrl(cardId));
-  if (!response.ok) throw new Error(`Missing meaning file for ${cardId}`);
+  if (!response.ok) throw new Error(t("error.missingMeaning", { id: cardId }));
   return parseUprightMeaning(await response.text());
 }
 
@@ -346,18 +340,18 @@ async function chatCompletion(messages) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload?.error?.message || `LM Studio request failed (${response.status})`);
+    throw new Error(payload?.error?.message || t("error.lmFailed", { status: response.status }));
   }
   const text = payload?.choices?.[0]?.message?.content?.trim();
-  if (!text) throw new Error("LM Studio returned an empty reading");
+  if (!text) throw new Error(t("error.lmEmpty"));
   return text;
 }
 
 async function loadReadingText(ids) {
   const cards = ids.map((id, index) => {
     const card = deckById.get(id);
-    if (!card) throw new Error(`Unknown card: ${id}`);
-    return { id, position: POSITIONS[index], name: card.name };
+    if (!card) throw new Error(t("error.unknownCard", { id }));
+    return { id, position: t(`position.${POSITION_KEYS[index]}`), name: displayName(card) };
   });
   const meanings = await Promise.all(cards.map((card) => loadUprightMeaning(card.id)));
   const spread = cards
@@ -365,19 +359,14 @@ async function loadReadingText(ids) {
     .join("\n");
 
   return chatCompletion([
-    {
-      role: "system",
-      content:
-        "You are an insightful tarot reader. Write one coherent paragraph for a Past-Present-Future spread. Use only the upright meanings provided. Do not mention the words upright or reversed, do not list the cards as bullet points, and do not add a title. Weave past, present, and future into a natural reading.",
-    },
-    {
-      role: "user",
-      content: `Create a reading for this spread:\n\n${spread}`,
-    },
+    { role: "system", content: t("prompt.reading") },
+    { role: "user", content: t("prompt.readingUser", { spread }) },
   ]);
 }
 
-function setReadingStatus(text) {
+function setReadingStatus(render) {
+  readingRender = !render ? () => "" : typeof render === "function" ? render : () => render;
+  const text = readingRender();
   readingStatusEl.textContent = text;
   readingStatusEl.hidden = !text;
 }
@@ -386,6 +375,7 @@ function setReadingBusy(isBusy) {
   readingBusy = isBusy;
   addReadingButton.disabled = isBusy;
   summarizeButton.disabled = isBusy;
+  exportPdfButton.disabled = isBusy;
   clearReadingsButton.disabled = isBusy;
 }
 
@@ -407,12 +397,13 @@ function appendReading(text, { summary = false } = {}) {
   if (summary) {
     const heading = document.createElement("h3");
     heading.className = "summary-label";
-    heading.textContent = "Summary";
+    heading.textContent = t("summary");
     const body = document.createElement("p");
     body.textContent = text;
     block.append(heading, body);
   } else {
     block.textContent = text;
+    block.dataset.spread = JSON.stringify(spreadSnapshot());
   }
   if (summary) {
     readingsEl.prepend(block);
@@ -421,18 +412,95 @@ function appendReading(text, { summary = false } = {}) {
   }
 }
 
+function spreadSnapshot() {
+  return [...$("cards").children].map((item, index) => ({
+    position: POSITION_KEYS[index],
+    id: item.querySelector(".card-select").value,
+    reversed: !item.querySelector(".tag").hidden,
+  }));
+}
+
+function formatSpread(raw) {
+  let spread;
+  try {
+    spread = JSON.parse(raw || "null");
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(spread)) return [];
+  return spread.flatMap((slot) => {
+    if (!slot || typeof slot.position !== "string") return [];
+    const card = deckById.get(slot.id);
+    const name = card ? displayName(card) : t("noMatch");
+    return [
+      {
+        label: t(`position.${slot.position}`),
+        value: card && slot.reversed ? `${name} (${t("reversed")})` : name,
+      },
+    ];
+  });
+}
+
+function pdfStamp() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function exportReadingsPdf() {
+  if (readingBusy) return;
+  const blocks = [];
+  let readingNumber = 0;
+  let readingsHeading = false;
+  for (const node of readingsEl.querySelectorAll(".reading")) {
+    const summary = node.classList.contains("summary");
+    const text = (summary ? node.querySelector("p")?.textContent : node.textContent)?.trim() ?? "";
+    if (!text) continue;
+    if (summary) {
+      blocks.push({ type: "heading", text: t("summary") });
+      blocks.push({ type: "paragraph", text });
+      continue;
+    }
+    if (!readingsHeading) {
+      blocks.push({ type: "heading", text: t("pdf.readings") });
+      readingsHeading = true;
+    }
+    readingNumber += 1;
+    blocks.push({ type: "subheading", text: t("pdf.reading", { n: readingNumber }) });
+    for (const line of formatSpread(node.dataset.spread)) {
+      blocks.push({ type: "pair", label: line.label, value: line.value });
+    }
+    blocks.push({ type: "paragraph", text });
+  }
+  if (!blocks.length) {
+    setReadingStatus(() => t("pdf.needReading"));
+    return;
+  }
+  const date = new Date().toLocaleString(getLang(), { dateStyle: "long", timeStyle: "short" });
+  try {
+    downloadPdf(
+      `tarot-${pdfStamp()}.pdf`,
+      [
+        { type: "title", text: t("pdf.title") },
+        { type: "meta", text: t("pdf.generated", { date }) },
+        ...blocks,
+      ],
+      { title: t("pdf.title") },
+    );
+    setReadingStatus("");
+  } catch (err) {
+    console.error(err);
+    setReadingStatus(() => t("pdf.failed", { message: err.message }));
+  }
+}
+
 async function summarizeReadingTexts(texts) {
-  const listed = texts.map((text, index) => `Reading ${index + 1}:\n${text}`).join("\n\n");
+  const listed = texts
+    .map((text, index) => `${t("prompt.readingLabel", { n: index + 1 })}:\n${text}`)
+    .join("\n\n");
   return chatCompletion([
-    {
-      role: "system",
-      content:
-        "You are an insightful tarot reader. Summarize the given readings into one coherent paragraph. Preserve the Past-Present-Future arc. Do not add a title or bullet points.",
-    },
-    {
-      role: "user",
-      content: `Summarize these readings:\n\n${listed}`,
-    },
+    { role: "system", content: t("prompt.summary") },
+    { role: "user", content: t("prompt.summaryUser", { listed }) },
   ]);
 }
 
@@ -440,18 +508,18 @@ async function addReading() {
   if (readingBusy) return;
   const ids = currentCardIds();
   if (!ids.every(Boolean)) {
-    setReadingStatus("Identify all three cards (Past, Present, and Future) before adding a reading.");
+    setReadingStatus(() => t("reading.needCards"));
     return;
   }
 
   setReadingBusy(true);
-  setReadingStatus("Asking LM Studio for a reading…");
+  setReadingStatus(() => t("reading.asking"));
   try {
     appendReading(await loadReadingText(ids));
     setReadingStatus("");
   } catch (err) {
     console.error(err);
-    setReadingStatus(`Couldn't load reading: ${err.message}`);
+    setReadingStatus(() => t("reading.failed", { message: err.message }));
   } finally {
     setReadingBusy(false);
   }
@@ -461,18 +529,18 @@ async function summarizeReadings() {
   if (readingBusy) return;
   const texts = currentReadingTexts();
   if (!texts.length) {
-    setReadingStatus("Add at least one reading before summarizing.");
+    setReadingStatus(() => t("reading.needOne"));
     return;
   }
 
   setReadingBusy(true);
-  setReadingStatus("Asking LM Studio for a summary…");
+  setReadingStatus(() => t("reading.askingSummary"));
   try {
     appendReading(await summarizeReadingTexts(texts), { summary: true });
     setReadingStatus("");
   } catch (err) {
     console.error(err);
-    setReadingStatus(`Couldn't summarize: ${err.message}`);
+    setReadingStatus(() => t("reading.summaryFailed", { message: err.message }));
   } finally {
     setReadingBusy(false);
   }
@@ -493,7 +561,10 @@ function renderResults(source, result) {
     const color = best ? "#5fd38d" : "#f0a84b";
     drawOutline(ctx, slot.outline, String(i + 1), color);
 
-    item.querySelector(".position").textContent = POSITIONS[i];
+    const position = item.querySelector(".position");
+    position.dataset.i18n = `position.${POSITION_KEYS[i]}`;
+    position.textContent = t(position.dataset.i18n);
+    slotByItem.set(item, slot);
     item.querySelector(".crop").append(slot.crop);
     const select = item.querySelector(".card-select");
     fillCardSelect(select);
@@ -506,14 +577,8 @@ function renderResults(source, result) {
   });
 
   $("cards").replaceChildren(...items);
-  const found = result.byOutline + result.bySearch;
-  const how = [
-    result.byOutline && `${result.byOutline} from card outlines`,
-    result.bySearch && `${result.bySearch} by searching the whole image`,
-  ].filter(Boolean);
-  $("results-summary").textContent =
-    `Identified ${found} of ${CARD_COUNT} cards in ${(result.elapsedMs / 1000).toFixed(1)} s` +
-    (how.length ? ` (${how.join(", ")}).` : ".");
+  lastResult = result;
+  $("results-summary").textContent = summaryText(result);
   $("results").hidden = false;
   $("results").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -522,16 +587,16 @@ async function identify(source) {
   if (busy || !referencesReady) return;
   busy = true;
   updateButton();
-  setStatus("Matching cards…");
+  setStatus(() => t("status.matching"));
   // Let the status repaint before the synchronous OpenCV work blocks the page.
   await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
   try {
     const result = analyzeFrame(source, CARD_COUNT);
     renderResults(source, result);
-    setStatus("Ready.");
+    setStatus(() => t("status.ready"));
   } catch (err) {
     console.error(err);
-    setStatus(`Matching failed: ${err.message}`);
+    setStatus(() => t("status.matchFailed", { message: err.message }));
   } finally {
     busy = false;
     updateButton();
@@ -576,6 +641,10 @@ clearReadingsButton.addEventListener("click", () => {
   clearReadings();
 });
 
+exportPdfButton.addEventListener("click", () => {
+  exportReadingsPdf();
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.code === "Space" && event.target === document.body) {
     event.preventDefault();
@@ -591,21 +660,66 @@ $("photo").addEventListener("change", (event) => {
 
 cameraSelect.addEventListener("change", () => startCamera(cameraSelect.value));
 
-startCamera();
+function summaryText(result) {
+  const found = result.byOutline + result.bySearch;
+  const how = [
+    result.byOutline && t("summary.outline", { n: result.byOutline }),
+    result.bySearch && t("summary.search", { n: result.bySearch }),
+  ].filter(Boolean);
+  const seconds = (result.elapsedMs / 1000).toLocaleString(getLang(), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const base = t("summary.found", { found, total: CARD_COUNT, seconds });
+  return how.length ? `${base} (${how.join(", ")}).` : `${base}.`;
+}
 
-try {
-  await waitForOpenCv();
-  setStatus("Loading reference cards…");
-  const manifest = await loadReferences(MANIFEST_URL, (done, total) =>
-    setStatus(`Loading reference cards (${done}/${total})…`),
-  );
-  deck = manifest.cards;
-  deckById.clear();
-  for (const card of deck) deckById.set(card.id, card);
-  referencesReady = true;
-  setStatus("Ready.");
-  updateButton();
-} catch (err) {
-  console.error(err);
-  setStatus(`Startup failed: ${err.message}`);
+function refreshLanguage() {
+  const statusText = statusRender();
+  statusEl.textContent = statusText;
+  const cameraText = cameraRender();
+  cameraMessage.textContent = cameraText;
+  cameraMessage.hidden = !cameraText;
+  const readingText = readingRender();
+  readingStatusEl.textContent = readingText;
+  readingStatusEl.hidden = !readingText;
+  renderCameraSelect();
+  if (!lastResult) return;
+  for (const item of $("cards").children) {
+    const select = item.querySelector(".card-select");
+    const value = select.value;
+    fillCardSelect(select);
+    select.value = value;
+    showIdentity(item, slotByItem.get(item), select.value);
+  }
+  $("results-summary").textContent = summaryText(lastResult);
+  for (const heading of readingsEl.querySelectorAll(".summary-label")) {
+    heading.textContent = t("summary");
+  }
+}
+
+onLangChange(refreshLanguage);
+
+if (location.protocol === "file:") {
+  setStatus(() => t("status.fileProtocol"));
+} else {
+  setStatus(() => t("status.loadingOpenCv"));
+  startCamera();
+
+  try {
+    await waitForOpenCv();
+    setStatus(() => t("status.loadingRefs"));
+    const manifest = await loadReferences(MANIFEST_URL, (done, total) =>
+      setStatus(() => t("status.loadingRefsProgress", { done, total })),
+    );
+    deck = manifest.cards;
+    deckById.clear();
+    for (const card of deck) deckById.set(card.id, card);
+    referencesReady = true;
+    setStatus(() => t("status.ready"));
+    updateButton();
+  } catch (err) {
+    console.error(err);
+    setStatus(() => t("status.startupFailed", { message: err.message }));
+  }
 }

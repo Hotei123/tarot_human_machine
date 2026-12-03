@@ -3,13 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tarot Card Reader</title>
+    <title data-i18n="title">Tarot Card Reader</title>
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
     <header>
-      <h1>Tarot Card Reader</h1>
-      <p id="status" class="status">Loading OpenCV…</p>
+      <div class="title-block">
+        <h1 data-i18n="title">Tarot Card Reader</h1>
+        <p id="status" class="status" data-i18n="status.loadingOpenCv">Loading OpenCV…</p>
+      </div>
+      <label class="lang-switch">
+        <span data-i18n="langLabel">Language</span>
+        <select id="language">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+      </label>
     </header>
 
     <main>
@@ -17,24 +26,23 @@
         <div class="viewport">
           <video id="video" autoplay playsinline muted></video>
           <div class="guides">
-            <span>Past</span>
-            <span>Present</span>
-            <span>Future</span>
+            <span data-i18n="position.past">Past</span>
+            <span data-i18n="position.present">Present</span>
+            <span data-i18n="position.future">Future</span>
           </div>
           <p id="camera-message" class="camera-message" hidden></p>
         </div>
 
         <div class="controls">
-          <button id="identify" type="button" disabled>Identify cards</button>
+          <button id="identify" type="button" data-i18n="identify" disabled>Identify cards</button>
           <label class="secondary">
-            Use a photo
+            <span data-i18n="photo">Use a photo</span>
             <input id="photo" type="file" accept="image/*" hidden />
           </label>
-          <select id="camera-select" aria-label="Camera" hidden></select>
+          <select id="camera-select" data-i18n-aria="camera.menu" aria-label="Camera" hidden></select>
         </div>
         <p class="hint">
-          Lay three cards side by side on a dark surface, fill the frame, then press
-          <kbd>Identify cards</kbd> or the space bar.
+          <span data-i18n="hint.before">Lay three cards side by side on a dark surface, fill the frame, then press </span><kbd data-i18n="identify">Identify cards</kbd><span data-i18n="hint.after"> or the space bar.</span>
         </p>
       </section>
 
@@ -43,9 +51,10 @@
         <p id="results-summary" class="status"></p>
         <ol id="cards" class="cards"></ol>
         <div class="reading-actions">
-          <button id="add-reading" type="button">Add reading</button>
-          <button id="summarize" type="button">Summarize</button>
-          <button id="clear-readings" type="button">Reset</button>
+          <button id="add-reading" type="button" data-i18n="addReading">Add reading</button>
+          <button id="summarize" type="button" data-i18n="summarize">Summarize</button>
+          <button id="export-pdf" type="button" data-i18n="exportPdf">Export PDF</button>
+          <button id="clear-readings" type="button" data-i18n="reset">Reset</button>
         </div>
         <p id="reading-status" class="status" hidden></p>
         <div id="readings" class="readings"></div>
@@ -58,33 +67,41 @@
         <div class="images">
           <figure>
             <div class="crop"></div>
-            <figcaption>Camera</figcaption>
+            <figcaption data-i18n="caption.camera">Camera</figcaption>
           </figure>
           <figure>
             <img class="reference" alt="" />
-            <figcaption>Match</figcaption>
+            <figcaption data-i18n="caption.match">Match</figcaption>
           </figure>
         </div>
         <div class="identity">
-          <select class="card-select" aria-label="Identified card"></select>
-          <span class="tag" hidden>Reversed</span>
+          <select class="card-select" data-i18n-aria="cardSelectLabel" aria-label="Identified card"></select>
+          <span class="tag" data-i18n="reversed" hidden>Reversed</span>
         </div>
         <p class="details"></p>
       </li>
     </template>
 
+    <script src="js/i18n.js"></script>
     <script>
-      // Browsers refuse to load ES modules (and the reference cards) from file:// pages.
-      if (location.protocol === "file:") {
-        document.getElementById("status").textContent =
-          "This app must be served over HTTP: run `python3 tools/serve.py` in the app folder, then open http://localhost:8080.";
-      }
       // 0.0.0.0 reaches the same server but isn't a secure page, so the camera would be blocked.
       if (location.protocol === "http:" && location.hostname === "0.0.0.0") {
         const url = new URL(location.href);
         url.hostname = "localhost";
         location.replace(url);
       }
+      tarotI18n.apply(document);
+      // Browsers refuse to load ES modules (and the reference cards) from file:// pages.
+      if (location.protocol === "file:") {
+        const status = document.getElementById("status");
+        status.dataset.i18n = "status.fileProtocol";
+        status.textContent = tarotI18n.t("status.fileProtocol");
+      }
+      // OpenCV is large, so the selector has to work before the app module starts.
+      document.getElementById("language").addEventListener("change", () => {
+        tarotI18n.setLang(document.getElementById("language").value);
+      });
+      tarotI18n.onLangChange(() => tarotI18n.apply(document));
     </script>
     <script src="vendor/opencv.js"></script>
     <script type="module" src="js/app.js"></script>
