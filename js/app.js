@@ -406,7 +406,11 @@ function appendReading(text, { summary = false } = {}) {
   } else {
     block.textContent = text;
   }
-  readingsEl.append(block);
+  if (summary) {
+    readingsEl.prepend(block);
+  } else {
+    readingsEl.append(block);
+  }
 }
 
 async function summarizeReadingTexts(texts) {

@@ -279,20 +279,20 @@ figcaption {
 
 .reading.summary {
   position: relative;
-  margin-top: 2rem;
+  margin-bottom: 0.5rem;
   padding: 1.15rem 1.25rem 1.25rem;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, #4a405c);
   border-top: 3px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, var(--panel));
 }
 
-.reading.summary::before {
+.reading.summary::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: -1.15rem;
-  border-top: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  bottom: -0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
 }
 
 .summary-label {
