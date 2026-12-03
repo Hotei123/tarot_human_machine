@@ -95,7 +95,8 @@ const video = $("video");
 const statusEl = $("status");
 const identifyButton = $("identify");
 const addReadingButton = $("add-reading");
-const readingEl = $("reading");
+const readingStatusEl = $("reading-status");
+const readingsEl = $("readings");
 const cameraSelect = $("camera-select");
 const cameraMessage = $("camera-message");
 
@@ -321,30 +322,41 @@ async function loadReadingText(ids) {
   return (await response.text()).trim();
 }
 
-function clearReading() {
-  readingEl.hidden = true;
-  readingEl.textContent = "";
+function setReadingStatus(text) {
+  readingStatusEl.textContent = text;
+  readingStatusEl.hidden = !text;
+}
+
+function clearReadings() {
+  readingsEl.replaceChildren();
+  setReadingStatus("");
   addReadingButton.disabled = false;
+}
+
+function appendReading(text) {
+  const paragraph = document.createElement("p");
+  paragraph.className = "reading";
+  paragraph.textContent = text;
+  readingsEl.append(paragraph);
 }
 
 async function addReading() {
   if (readingBusy) return;
   const ids = currentCardIds();
   if (!ids.every(Boolean)) {
-    readingEl.hidden = false;
-    readingEl.textContent = "Identify all three cards (Past, Present, and Future) before adding a reading.";
+    setReadingStatus("Identify all three cards (Past, Present, and Future) before adding a reading.");
     return;
   }
 
   readingBusy = true;
   addReadingButton.disabled = true;
-  readingEl.hidden = false;
-  readingEl.textContent = "Loading reading…";
+  setReadingStatus("Loading reading…");
   try {
-    readingEl.textContent = await loadReadingText(ids);
+    appendReading(await loadReadingText(ids));
+    setReadingStatus("");
   } catch (err) {
     console.error(err);
-    readingEl.textContent = `Couldn't load reading: ${err.message}`;
+    setReadingStatus(`Couldn't load reading: ${err.message}`);
   } finally {
     readingBusy = false;
     addReadingButton.disabled = false;
@@ -374,13 +386,13 @@ function renderResults(source, result) {
     showIdentity(item, slot, select.value);
     select.addEventListener("change", () => {
       showIdentity(item, slot, select.value);
-      clearReading();
+      clearReadings();
     });
     return item;
   });
 
   $("cards").replaceChildren(...items);
-  clearReading();
+  clearReadings();
   const found = result.byOutline + result.bySearch;
   const how = [
     result.byOutline && `${result.byOutline} from card outlines`,

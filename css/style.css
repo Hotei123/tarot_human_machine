@@ -257,8 +257,18 @@ figcaption {
   padding: 0.75rem 1.75rem;
 }
 
+.readings {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.readings:empty {
+  display: none;
+}
+
 .reading {
-  margin: 1rem 0 0;
+  margin: 0;
   padding: 1rem 1.15rem;
   background: var(--panel);
   border-radius: 12px;
