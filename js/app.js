@@ -4,13 +4,90 @@ const MANIFEST_URL = "refs/waite-smith/manifest.json";
 const CARD_COUNT = 3;
 const POSITIONS = ["Past", "Present", "Future"];
 const SUIT_LABELS = {
-  major: "Major Arcana",
-  wands: "Wands",
-  cups: "Cups",
-  swords: "Swords",
-  pentacles: "Pentacles",
-  back: "Card backs",
+  major: "Arcanos Mayores",
+  wands: "Bastos",
+  cups: "Copas",
+  swords: "Espadas",
+  pentacles: "Oros",
 };
+
+const MAJOR_NAMES = [
+  "El Loco",
+  "El Mago",
+  "La Sacerdotisa",
+  "La Emperatriz",
+  "El Emperador",
+  "El Hierofante",
+  "Los Enamorados",
+  "El Carro",
+  "La Fuerza",
+  "El Ermitaño",
+  "La Rueda de la Fortuna",
+  "La Justicia",
+  "El Colgado",
+  "La Muerte",
+  "La Templanza",
+  "El Diablo",
+  "La Torre",
+  "La Estrella",
+  "La Luna",
+  "El Sol",
+  "El Juicio",
+  "El Mundo",
+];
+
+const RANK_NAMES = [
+  "As",
+  "Dos",
+  "Tres",
+  "Cuatro",
+  "Cinco",
+  "Seis",
+  "Siete",
+  "Ocho",
+  "Nueve",
+  "Diez",
+  "Sota",
+  "Caballero",
+  "Reina",
+  "Rey",
+];
+
+function toRoman(n) {
+  const numerals = [
+    [10, "X"],
+    [9, "IX"],
+    [8, "VIII"],
+    [7, "VII"],
+    [6, "VI"],
+    [5, "V"],
+    [4, "IV"],
+    [3, "III"],
+    [2, "II"],
+    [1, "I"],
+  ];
+  let rest = n;
+  let out = "";
+  for (const [value, glyph] of numerals) {
+    while (rest >= value) {
+      out += glyph;
+      rest -= value;
+    }
+  }
+  return out;
+}
+
+function cardOptionLabel(card) {
+  const number = Number((card.id.split("/")[1] ?? "").split("-")[0]);
+  if (card.suit === "major") {
+    const numeral = number === 0 ? "0" : toRoman(number);
+    return `${numeral} · ${MAJOR_NAMES[number] ?? card.name}`;
+  }
+  const rank = RANK_NAMES[number - 1];
+  const suit = SUIT_LABELS[card.suit] ?? card.suit;
+  const name = rank ? `${rank} de ${suit}` : card.name;
+  return number >= 1 && number <= 14 ? `${toRoman(number)} · ${name}` : name;
+}
 
 const $ = (id) => document.getElementById(id);
 const video = $("video");
@@ -106,15 +183,16 @@ function drawOutline(ctx, outline, label, color) {
 function fillCardSelect(select) {
   const groups = new Map();
   for (const card of deck) {
+    if (card.isBack) continue;
     if (!groups.has(card.suit)) groups.set(card.suit, []);
     groups.get(card.suit).push(card);
   }
   const fragment = document.createDocumentFragment();
-  fragment.append(new Option("No confident match", ""));
+  fragment.append(new Option("Sin coincidencia segura", ""));
   for (const [suit, cards] of groups) {
     const group = document.createElement("optgroup");
     group.label = SUIT_LABELS[suit] ?? suit;
-    for (const card of cards) group.append(new Option(card.name, card.id));
+    for (const card of cards) group.append(new Option(cardOptionLabel(card), card.id));
     fragment.append(group);
   }
   select.replaceChildren(fragment);
@@ -242,7 +320,7 @@ function renderResults(source, result) {
     item.querySelector(".crop").append(slot.crop);
     const select = item.querySelector(".card-select");
     fillCardSelect(select);
-    select.value = best?.card.id ?? "";
+    select.value = best?.card.isBack ? "" : (best?.card.id ?? "");
     showIdentity(item, slot, select.value);
     select.addEventListener("change", () => showIdentity(item, slot, select.value));
     return item;
