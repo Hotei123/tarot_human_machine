@@ -244,3 +244,24 @@ figcaption {
   color: var(--muted);
   font-size: 0.9rem;
 }
+
+.reading-actions {
+  margin-top: 1.25rem;
+}
+
+#add-reading {
+  background: var(--accent);
+  color: #1b1408;
+  border-color: var(--accent);
+  font-weight: 600;
+  padding: 0.75rem 1.75rem;
+}
+
+.reading {
+  margin: 1rem 0 0;
+  padding: 1rem 1.15rem;
+  background: var(--panel);
+  border-radius: 12px;
+  line-height: 1.55;
+  color: var(--text);
+}

@@ -1,56 +1,57 @@
 import { analyzeFrame, loadReferences, MIN_INLIERS, waitForOpenCv } from "./matcher.js";
 
 const MANIFEST_URL = "refs/waite-smith/manifest.json";
+const DUMMY_READING_URL = "readings/dummy.txt";
 const CARD_COUNT = 3;
 const POSITIONS = ["Past", "Present", "Future"];
 const SUIT_LABELS = {
-  major: "Arcanos Mayores",
-  wands: "Bastos",
-  cups: "Copas",
-  swords: "Espadas",
-  pentacles: "Oros",
+  major: "Major Arcana",
+  wands: "Wands",
+  cups: "Cups",
+  swords: "Swords",
+  pentacles: "Pentacles",
 };
 
 const MAJOR_NAMES = [
-  "El Loco",
-  "El Mago",
-  "La Sacerdotisa",
-  "La Emperatriz",
-  "El Emperador",
-  "El Hierofante",
-  "Los Enamorados",
-  "El Carro",
-  "La Fuerza",
-  "El Ermitaño",
-  "La Rueda de la Fortuna",
-  "La Justicia",
-  "El Colgado",
-  "La Muerte",
-  "La Templanza",
-  "El Diablo",
-  "La Torre",
-  "La Estrella",
-  "La Luna",
-  "El Sol",
-  "El Juicio",
-  "El Mundo",
+  "The Fool",
+  "The Magician",
+  "The High Priestess",
+  "The Empress",
+  "The Emperor",
+  "The Hierophant",
+  "The Lovers",
+  "The Chariot",
+  "Strength",
+  "The Hermit",
+  "Wheel of Fortune",
+  "Justice",
+  "The Hanged Man",
+  "Death",
+  "Temperance",
+  "The Devil",
+  "The Tower",
+  "The Star",
+  "The Moon",
+  "The Sun",
+  "Judgement",
+  "The World",
 ];
 
 const RANK_NAMES = [
-  "As",
-  "Dos",
-  "Tres",
-  "Cuatro",
-  "Cinco",
-  "Seis",
-  "Siete",
-  "Ocho",
-  "Nueve",
-  "Diez",
-  "Sota",
-  "Caballero",
-  "Reina",
-  "Rey",
+  "Ace",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Page",
+  "Knight",
+  "Queen",
+  "King",
 ];
 
 function toRoman(n) {
@@ -85,7 +86,7 @@ function cardOptionLabel(card) {
   }
   const rank = RANK_NAMES[number - 1];
   const suit = SUIT_LABELS[card.suit] ?? card.suit;
-  const name = rank ? `${rank} de ${suit}` : card.name;
+  const name = rank ? `${rank} of ${suit}` : card.name;
   return number >= 1 && number <= 14 ? `${toRoman(number)} · ${name}` : name;
 }
 
@@ -93,6 +94,8 @@ const $ = (id) => document.getElementById(id);
 const video = $("video");
 const statusEl = $("status");
 const identifyButton = $("identify");
+const addReadingButton = $("add-reading");
+const readingEl = $("reading");
 const cameraSelect = $("camera-select");
 const cameraMessage = $("camera-message");
 
@@ -101,6 +104,7 @@ let busy = false;
 let stream = null;
 let deck = [];
 const deckById = new Map();
+let readingBusy = false;
 
 function setStatus(text) {
   statusEl.textContent = text;
@@ -188,7 +192,7 @@ function fillCardSelect(select) {
     groups.get(card.suit).push(card);
   }
   const fragment = document.createDocumentFragment();
-  fragment.append(new Option("Sin coincidencia segura", ""));
+  fragment.append(new Option("No confident match", ""));
   for (const [suit, cards] of groups) {
     const group = document.createElement("optgroup");
     group.label = SUIT_LABELS[suit] ?? suit;
@@ -301,6 +305,52 @@ function showIdentity(item, slot, cardId) {
   item.querySelector(".details").textContent = describeMatch(slot, card);
 }
 
+function currentCardIds() {
+  return [...$("cards").querySelectorAll(".card-select")].map((select) => select.value);
+}
+
+// Intended path once real readings exist:
+// readings/<past>__<present>__<future>.txt with "/" in card ids replaced by "-".
+function readingUrlFor(_ids) {
+  return DUMMY_READING_URL;
+}
+
+async function loadReadingText(ids) {
+  const response = await fetch(readingUrlFor(ids));
+  if (!response.ok) throw new Error(`Reading file not found (${response.status})`);
+  return (await response.text()).trim();
+}
+
+function clearReading() {
+  readingEl.hidden = true;
+  readingEl.textContent = "";
+  addReadingButton.disabled = false;
+}
+
+async function addReading() {
+  if (readingBusy) return;
+  const ids = currentCardIds();
+  if (!ids.every(Boolean)) {
+    readingEl.hidden = false;
+    readingEl.textContent = "Identify all three cards (Past, Present, and Future) before adding a reading.";
+    return;
+  }
+
+  readingBusy = true;
+  addReadingButton.disabled = true;
+  readingEl.hidden = false;
+  readingEl.textContent = "Loading reading…";
+  try {
+    readingEl.textContent = await loadReadingText(ids);
+  } catch (err) {
+    console.error(err);
+    readingEl.textContent = `Couldn't load reading: ${err.message}`;
+  } finally {
+    readingBusy = false;
+    addReadingButton.disabled = false;
+  }
+}
+
 function renderResults(source, result) {
   const snapshot = $("snapshot");
   snapshot.width = source.width;
@@ -322,11 +372,15 @@ function renderResults(source, result) {
     fillCardSelect(select);
     select.value = best?.card.isBack ? "" : (best?.card.id ?? "");
     showIdentity(item, slot, select.value);
-    select.addEventListener("change", () => showIdentity(item, slot, select.value));
+    select.addEventListener("change", () => {
+      showIdentity(item, slot, select.value);
+      clearReading();
+    });
     return item;
   });
 
   $("cards").replaceChildren(...items);
+  clearReading();
   const found = result.byOutline + result.bySearch;
   const how = [
     result.byOutline && `${result.byOutline} from card outlines`,
@@ -383,6 +437,10 @@ async function identifyPhoto(file) {
 
 identifyButton.addEventListener("click", () => {
   if (video.videoWidth) identify(captureVideoFrame());
+});
+
+addReadingButton.addEventListener("click", () => {
+  addReading();
 });
 
 document.addEventListener("keydown", (event) => {
