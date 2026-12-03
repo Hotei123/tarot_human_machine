@@ -1,7 +1,8 @@
 import { analyzeFrame, loadReferences, MIN_INLIERS, waitForOpenCv } from "./matcher.js";
 
 const MANIFEST_URL = "refs/waite-smith/manifest.json";
-const DUMMY_READING_URL = "readings/dummy.txt";
+const CHAT_URL = "/api/chat";
+const LM_MODEL = "google/gemma-4-e2b";
 const CARD_COUNT = 3;
 const POSITIONS = ["Past", "Present", "Future"];
 const SUIT_LABELS = {
@@ -311,16 +312,68 @@ function currentCardIds() {
   return [...$("cards").querySelectorAll(".card-select")].map((select) => select.value);
 }
 
-// Intended path once real readings exist:
-// readings/<past>__<present>__<future>.txt with "/" in card ids replaced by "-".
-function readingUrlFor(_ids) {
-  return DUMMY_READING_URL;
+function meaningUrl(cardId) {
+  return `images/waite-smith/${cardId}.txt`;
+}
+
+function parseUprightMeaning(text) {
+  const lines = text.split(/\r?\n/);
+  const uprightIdx = lines.findIndex((line) => /^Upright$/i.test(line.trim()));
+  if (uprightIdx < 0) return text.trim();
+  const reversedIdx = lines.findIndex(
+    (line, index) => index > uprightIdx && /^Reversed$/i.test(line.trim()),
+  );
+  const chunk = lines.slice(uprightIdx + 1, reversedIdx < 0 ? undefined : reversedIdx);
+  return chunk.join(" ").replace(/\s+/g, " ").trim();
+}
+
+async function loadUprightMeaning(cardId) {
+  const response = await fetch(meaningUrl(cardId));
+  if (!response.ok) throw new Error(`Missing meaning file for ${cardId}`);
+  return parseUprightMeaning(await response.text());
+}
+
+async function chatCompletion(messages) {
+  const response = await fetch(CHAT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: LM_MODEL,
+      temperature: 0.7,
+      messages,
+    }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload?.error?.message || `LM Studio request failed (${response.status})`);
+  }
+  const text = payload?.choices?.[0]?.message?.content?.trim();
+  if (!text) throw new Error("LM Studio returned an empty reading");
+  return text;
 }
 
 async function loadReadingText(ids) {
-  const response = await fetch(readingUrlFor(ids));
-  if (!response.ok) throw new Error(`Reading file not found (${response.status})`);
-  return (await response.text()).trim();
+  const cards = ids.map((id, index) => {
+    const card = deckById.get(id);
+    if (!card) throw new Error(`Unknown card: ${id}`);
+    return { id, position: POSITIONS[index], name: card.name };
+  });
+  const meanings = await Promise.all(cards.map((card) => loadUprightMeaning(card.id)));
+  const spread = cards
+    .map((card, index) => `${card.position} — ${card.name}: ${meanings[index]}`)
+    .join("\n");
+
+  return chatCompletion([
+    {
+      role: "system",
+      content:
+        "You are an insightful tarot reader. Write one coherent paragraph for a Past-Present-Future spread. Use only the upright meanings provided. Do not mention the words upright or reversed, do not list the cards as bullet points, and do not add a title. Weave past, present, and future into a natural reading.",
+    },
+    {
+      role: "user",
+      content: `Create a reading for this spread:\n\n${spread}`,
+    },
+  ]);
 }
 
 function setReadingStatus(text) {
@@ -362,24 +415,19 @@ function appendReading(text, { summary = false } = {}) {
   readingsEl.append(block);
 }
 
-function firstSentence(text) {
-  const match = text.match(/^[^.!?]+[.!?]?/);
-  return (match ? match[0] : text).trim();
-}
-
-function summarizeReadingTexts(texts) {
-  if (texts.length === 1) {
-    return `In summary: ${texts[0]}`;
-  }
-  const beats = texts.map((text, index) => {
-    const label = index === 0 ? "First" : index === texts.length - 1 ? "Finally" : "Then";
-    return `${label}, ${firstSentence(text).replace(/\.$/, "")}.`;
-  });
-  return (
-    `Taken together, these ${texts.length} readings describe one continuous arc. ` +
-    `${beats.join(" ")} ` +
-    "Overall, the past sets the pattern, the present asks for a clear response, and the future follows from what is owned now."
-  );
+async function summarizeReadingTexts(texts) {
+  const listed = texts.map((text, index) => `Reading ${index + 1}:\n${text}`).join("\n\n");
+  return chatCompletion([
+    {
+      role: "system",
+      content:
+        "You are an insightful tarot reader. Summarize the given readings into one coherent paragraph. Preserve the Past-Present-Future arc. Do not add a title or bullet points.",
+    },
+    {
+      role: "user",
+      content: `Summarize these readings:\n\n${listed}`,
+    },
+  ]);
 }
 
 async function addReading() {
@@ -391,7 +439,7 @@ async function addReading() {
   }
 
   setReadingBusy(true);
-  setReadingStatus("Loading reading…");
+  setReadingStatus("Asking LM Studio for a reading…");
   try {
     appendReading(await loadReadingText(ids));
     setReadingStatus("");
@@ -403,7 +451,7 @@ async function addReading() {
   }
 }
 
-function summarizeReadings() {
+async function summarizeReadings() {
   if (readingBusy) return;
   const texts = currentReadingTexts();
   if (!texts.length) {
@@ -412,10 +460,13 @@ function summarizeReadings() {
   }
 
   setReadingBusy(true);
-  setReadingStatus("Summarizing…");
+  setReadingStatus("Asking LM Studio for a summary…");
   try {
-    appendReading(summarizeReadingTexts(texts), { summary: true });
+    appendReading(await summarizeReadingTexts(texts), { summary: true });
     setReadingStatus("");
+  } catch (err) {
+    console.error(err);
+    setReadingStatus(`Couldn't summarize: ${err.message}`);
   } finally {
     setReadingBusy(false);
   }
