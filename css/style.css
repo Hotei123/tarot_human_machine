@@ -249,7 +249,8 @@ figcaption {
   margin-top: 1.25rem;
 }
 
-#add-reading {
+#add-reading,
+#summarize {
   background: var(--accent);
   color: #1b1408;
   border-color: var(--accent);
@@ -274,4 +275,35 @@ figcaption {
   border-radius: 12px;
   line-height: 1.55;
   color: var(--text);
+}
+
+.reading.summary {
+  position: relative;
+  margin-top: 2rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, #4a405c);
+  border-top: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
+
+.reading.summary::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1.15rem;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+}
+
+.summary-label {
+  margin: 0 0 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.reading.summary p {
+  margin: 0;
 }

@@ -95,6 +95,7 @@ const video = $("video");
 const statusEl = $("status");
 const identifyButton = $("identify");
 const addReadingButton = $("add-reading");
+const summarizeButton = $("summarize");
 const readingStatusEl = $("reading-status");
 const readingsEl = $("readings");
 const cameraSelect = $("camera-select");
@@ -327,17 +328,58 @@ function setReadingStatus(text) {
   readingStatusEl.hidden = !text;
 }
 
+function setReadingBusy(isBusy) {
+  readingBusy = isBusy;
+  addReadingButton.disabled = isBusy;
+  summarizeButton.disabled = isBusy;
+}
+
 function clearReadings() {
   readingsEl.replaceChildren();
   setReadingStatus("");
-  addReadingButton.disabled = false;
+  setReadingBusy(false);
 }
 
-function appendReading(text) {
-  const paragraph = document.createElement("p");
-  paragraph.className = "reading";
-  paragraph.textContent = text;
-  readingsEl.append(paragraph);
+function currentReadingTexts() {
+  return [...readingsEl.querySelectorAll(".reading:not(.summary)")]
+    .map((el) => el.textContent.trim())
+    .filter(Boolean);
+}
+
+function appendReading(text, { summary = false } = {}) {
+  const block = document.createElement(summary ? "article" : "p");
+  block.className = summary ? "reading summary" : "reading";
+  if (summary) {
+    const heading = document.createElement("h3");
+    heading.className = "summary-label";
+    heading.textContent = "Summary";
+    const body = document.createElement("p");
+    body.textContent = text;
+    block.append(heading, body);
+  } else {
+    block.textContent = text;
+  }
+  readingsEl.append(block);
+}
+
+function firstSentence(text) {
+  const match = text.match(/^[^.!?]+[.!?]?/);
+  return (match ? match[0] : text).trim();
+}
+
+function summarizeReadingTexts(texts) {
+  if (texts.length === 1) {
+    return `In summary: ${texts[0]}`;
+  }
+  const beats = texts.map((text, index) => {
+    const label = index === 0 ? "First" : index === texts.length - 1 ? "Finally" : "Then";
+    return `${label}, ${firstSentence(text).replace(/\.$/, "")}.`;
+  });
+  return (
+    `Taken together, these ${texts.length} readings describe one continuous arc. ` +
+    `${beats.join(" ")} ` +
+    "Overall, the past sets the pattern, the present asks for a clear response, and the future follows from what is owned now."
+  );
 }
 
 async function addReading() {
@@ -348,8 +390,7 @@ async function addReading() {
     return;
   }
 
-  readingBusy = true;
-  addReadingButton.disabled = true;
+  setReadingBusy(true);
   setReadingStatus("Loading reading…");
   try {
     appendReading(await loadReadingText(ids));
@@ -358,8 +399,25 @@ async function addReading() {
     console.error(err);
     setReadingStatus(`Couldn't load reading: ${err.message}`);
   } finally {
-    readingBusy = false;
-    addReadingButton.disabled = false;
+    setReadingBusy(false);
+  }
+}
+
+function summarizeReadings() {
+  if (readingBusy) return;
+  const texts = currentReadingTexts();
+  if (!texts.length) {
+    setReadingStatus("Add at least one reading before summarizing.");
+    return;
+  }
+
+  setReadingBusy(true);
+  setReadingStatus("Summarizing…");
+  try {
+    appendReading(summarizeReadingTexts(texts), { summary: true });
+    setReadingStatus("");
+  } finally {
+    setReadingBusy(false);
   }
 }
 
@@ -453,6 +511,10 @@ identifyButton.addEventListener("click", () => {
 
 addReadingButton.addEventListener("click", () => {
   addReading();
+});
+
+summarizeButton.addEventListener("click", () => {
+  summarizeReadings();
 });
 
 document.addEventListener("keydown", (event) => {
