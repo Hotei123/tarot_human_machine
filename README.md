@@ -2,6 +2,8 @@
 
 A browser app that identifies three tarot cards laid side by side, using your camera or a photo. Matching runs entirely in the browser with OpenCV.js.
 
+[Watch a demo](https://drive.google.com/file/d/1JZCc7OOavyyHtVBdUkZUh_6mwSk61UXD/view?usp=sharing).
+
 ## Requirements
 
 - Python 3 (only the standard library is needed to serve the app)
@@ -13,7 +15,7 @@ A browser app that identifies three tarot cards laid side by side, using your ca
 From the project folder, start the local server:
 
 ```bash
-python3 tools/serve.py
+cd ~/store/projects/personal/tarot && python3 tools/serve.py
 ```
 
 Then open **http://localhost:8080** in your browser and allow camera access when asked.
